@@ -537,6 +537,39 @@ function buildLocalCommands(cli, isLocalProject) {
       ),
     })
     .command({
+      // Internal subcommand. Forked by `medusa build` to compile the backend
+      // in an isolated V8 heap. Not intended for direct invocation.
+      command: "build:backend",
+      desc: false as any,
+      handler: handlerP(
+        getCommandHandler(`build/backend`, async (args, cmd) => {
+          process.env.NODE_ENV = process.env.NODE_ENV || `development`
+          cmd(args)
+
+          return new Promise((resolve) => {})
+        })
+      ),
+    })
+    .command({
+      // Internal subcommand. Forked by `medusa build` to compile the admin
+      // bundle in an isolated V8 heap. Not intended for direct invocation.
+      command: "build:admin",
+      desc: false as any,
+      builder: (_) =>
+        _.option("admin-only", {
+          default: false,
+          type: "boolean",
+        }),
+      handler: handlerP(
+        getCommandHandler(`build/admin`, async (args, cmd) => {
+          process.env.NODE_ENV = process.env.NODE_ENV || `development`
+          cmd(args)
+
+          return new Promise((resolve) => {})
+        })
+      ),
+    })
+    .command({
       command: `user`,
       desc: `Create a user`,
       builder: (_) =>

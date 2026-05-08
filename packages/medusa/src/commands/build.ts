@@ -1,26 +1,26 @@
-import { Compiler } from "@medusajs/framework/build-tools"
+import { MEDUSA_CLI_PATH } from "@medusajs/framework"
+import { MedusaModule } from "@medusajs/framework/modules-sdk"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { fork } from "child_process"
 import path from "path"
 import { initializeContainer } from "../loaders"
 import { generateTypes } from "./utils/generate-types"
 
-function forkAdminBuild({
-  directory,
-  adminOnly,
-}: {
+const cliPath = path.resolve(MEDUSA_CLI_PATH, "..", "..", "cli.js")
+
+function forkChildBuild(
+  command: string,
+  args: string[],
   directory: string
-  adminOnly: boolean
-}): Promise<boolean> {
+): Promise<boolean> {
   return new Promise((resolve) => {
-    const workerPath = path.join(__dirname, "utils/build-admin-fork.js")
-    const child = fork(workerPath, [JSON.stringify({ directory, adminOnly })], {
+    const child = fork(cliPath, [command, ...args], {
       cwd: directory,
       env: process.env,
       stdio: "inherit",
     })
     child.on("error", (error) => {
-      console.error("Admin build worker failed to start:", error)
+      console.error(`Subprocess "${command}" failed to start:`, error)
       resolve(false)
     })
     child.on("exit", (code) => {
@@ -53,28 +53,27 @@ export default async function build({
     process.exit(1)
   }
 
+  // Drop module-loader state retained by generateTypes() so the orchestrator's
+  // working set collapses while the worker children do the heavy compile work.
+  // Each child runs the compile in its own V8 heap, isolated from the
+  // GraphQL schema, joiner configs, and module require-cache pollution that
+  // generateTypes() leaves behind.
+  MedusaModule.clearInstances()
+
   logger.info("Starting build...")
-  const compiler = new Compiler(directory, logger)
 
-  const tsConfig = await compiler.loadTSConfigFile()
-  if (!tsConfig) {
-    logger.error("Unable to compile application")
-    process.exit(1)
-  }
-
-  const promises: Promise<boolean>[] = []
+  const tasks: Promise<boolean>[] = []
   if (!adminOnly) {
-    promises.push(compiler.buildAppBackend(tsConfig))
+    tasks.push(forkChildBuild("build:backend", [], directory))
   }
+  tasks.push(
+    forkChildBuild(
+      "build:admin",
+      adminOnly ? ["--admin-only"] : [],
+      directory
+    )
+  )
 
-  promises.push(forkAdminBuild({ directory, adminOnly }))
-  const responses = await Promise.all(promises)
-
-  const buildSucceeded = responses.every((response) => response === true)
-
-  if (buildSucceeded) {
-    process.exit(0)
-  } else {
-    process.exit(1)
-  }
+  const responses = await Promise.all(tasks)
+  process.exit(responses.every((response) => response === true) ? 0 : 1)
 }
