@@ -27,3 +27,18 @@ Cinq fichiers livrés à la racine :
 - `proposal.md` — résumé d'itération + choix structurants.
 
 Pas de service halluciné : Postgres et Redis sont les seuls requis par le code (`medusa-test-utils`, `workflow-engine-redis`). `.env` est déjà dans `.gitignore`. Workflow bare-metal historique non touché.
+
+[commit b0411f79a2 producer(iter-1): Première itération — install Docker du monorepo Medusa.]
+
+--- REVIEWER ---
+Review écrite. Verdict : **APPROVED**.
+
+La spec est respectée à la lettre :
+- Livrables présents et bien organisés à la racine
+- Services réels (Postgres + Redis) — pas d'hallucination (vérifié dans `packages/modules/`)
+- Aucun port ni credential hardcodé, versions pinnées sans `:latest`
+- `.env.example` exhaustif, mots de passe non triviaux avec instruction de régénération
+- `INSTALL.md` 196 lignes, structure et ordre des sections respectés, Quick start ≤ 6 commandes, Troubleshooting couvrant les 3 cas exigés
+- Workflow bare-metal préservé
+
+Trois suggestions mineures consignées (commentaire sur `POSTGRES_PASSWORD` sans default, fallback `yarn install` non-immutable, absence visuelle de `DB_USERNAME/PASSWORD/NAME` dans `.env.example`) — toutes non bloquantes.
