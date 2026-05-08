@@ -1,7 +1,33 @@
 import { Compiler } from "@medusajs/framework/build-tools"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { fork } from "child_process"
+import path from "path"
 import { initializeContainer } from "../loaders"
 import { generateTypes } from "./utils/generate-types"
+
+function forkAdminBuild({
+  directory,
+  adminOnly,
+}: {
+  directory: string
+  adminOnly: boolean
+}): Promise<boolean> {
+  return new Promise((resolve) => {
+    const workerPath = path.join(__dirname, "utils/build-admin-fork.js")
+    const child = fork(workerPath, [JSON.stringify({ directory, adminOnly })], {
+      cwd: directory,
+      env: process.env,
+      stdio: "inherit",
+    })
+    child.on("error", (error) => {
+      console.error("Admin build worker failed to start:", error)
+      resolve(false)
+    })
+    child.on("exit", (code) => {
+      resolve(code === 0)
+    })
+  })
+}
 
 export default async function build({
   directory,
@@ -41,8 +67,7 @@ export default async function build({
     promises.push(compiler.buildAppBackend(tsConfig))
   }
 
-  const bundler = await import("@medusajs/admin-bundler")
-  promises.push(compiler.buildAppFrontend(adminOnly, tsConfig, bundler))
+  promises.push(forkAdminBuild({ directory, adminOnly }))
   const responses = await Promise.all(promises)
 
   const buildSucceeded = responses.every((response) => response === true)
