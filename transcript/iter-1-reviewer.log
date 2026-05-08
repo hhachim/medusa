@@ -9,3 +9,5 @@ La spec est respectée à la lettre :
 - Workflow bare-metal préservé
 
 Trois suggestions mineures consignées (commentaire sur `POSTGRES_PASSWORD` sans default, fallback `yarn install` non-immutable, absence visuelle de `DB_USERNAME/PASSWORD/NAME` dans `.env.example`) — toutes non bloquantes.
+
+[commit e85eb4920f review(iter-1): APPROVED]
