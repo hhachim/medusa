@@ -1,0 +1,80 @@
+# Dev-workspace orchestration for the Medusa core monorepo.
+# All values are sourced from `.env` (copy `.env.example` first).
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      args:
+        NODE_VERSION: ${NODE_VERSION:-20-alpine}
+    image: ${APP_IMAGE:-medusa-core-dev}:${APP_IMAGE_TAG:-local}
+    container_name: ${COMPOSE_PROJECT_NAME:-medusa}-app
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Integration-tests Postgres (read by integration-tests/setup-env.js)
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_USERNAME: ${POSTGRES_USER:-medusa}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Generic DATABASE_URL for the framework / commands
+      DATABASE_URL: postgres://${POSTGRES_USER:-medusa}:${POSTGRES_PASSWORD}@${DB_HOST:-postgres}:5432/${POSTGRES_DB:-medusa}
+      # Redis (workflow-engine-redis, event-bus-redis, cache-redis)
+      REDIS_URL: redis://${REDIS_HOST:-redis}:6379
+      # Secrets used by integration tests / dev server
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      COOKIE_SECRET: ${COOKIE_SECRET:?set COOKIE_SECRET in .env}
+    ports:
+      # Medusa server port — only used if you boot a Medusa app inside the
+      # workspace (e.g. `yarn medusa develop` from a generated project).
+      - "${APP_PORT:-9000}:9000"
+    volumes:
+      - .:/workspace
+      - app_node_modules:/workspace/node_modules
+      - app_yarn_cache:/workspace/.yarn/cache
+    working_dir: /workspace
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    tty: true
+    stdin_open: true
+
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-15.8-alpine}
+    container_name: ${COMPOSE_PROJECT_NAME:-medusa}-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-medusa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-medusa}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ${POSTGRES_DATA_PATH:-postgres_data}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medusa} -d ${POSTGRES_DB:-medusa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:${REDIS_VERSION:-7.4-alpine}
+    container_name: ${COMPOSE_PROJECT_NAME:-medusa}-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ${REDIS_DATA_PATH:-redis_data}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  app_node_modules:
+  app_yarn_cache:
+  postgres_data:
+  redis_data:
