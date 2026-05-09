@@ -6,3 +6,5 @@ Itération 1 terminée. Livrables produits à la racine :
 - **`INSTALL.md`** — 199 lignes, 7 sections dans l'ordre imposé, anglais.
 
 Décisions structurantes documentées dans `.pair-programming/proposal.md`. Pas de Redis/autre service ajouté spéculativement : seuls ceux réellement consommés par le code (`workflow-engine-redis`, `cache-redis`, `event-bus-redis`, `locking-redis`, `integration-tests/http`).
+
+[commit 4873c48600 producer(iter-1): Itération 1. Création de `Dockerfile`, `docker-compose.yml`, `.env.example`,]
