@@ -8,3 +8,5 @@ Livrables produits à l'itération 1 :
 - **`.pair-programming/proposal.md`** — résumé + choix techniques.
 
 Note clé documentée dans `INSTALL.md` : ce repo est un **monorepo de packages**, pas une app exécutable, donc le conteneur `app` est un workspace dev (idle + `docker compose exec app yarn …`). Postgres + Redis sont les seules dépendances réellement utilisées par le code (pas de service inventé).
+
+[commit 8b56bb0ed7 producer(iter-1): **1.** Première proposition. Livrables ajoutés à la racine : `Dockerfile`]

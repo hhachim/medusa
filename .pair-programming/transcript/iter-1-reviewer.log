@@ -1,0 +1,7 @@
+Review déposée. Verdict : **APPROVED**.
+
+Synthèse :
+- Tous les livrables exigés sont présents à la racine, format et ordre des sections conformes.
+- Aucune contrainte dure violée : pas de port/credential hardcodés, versions fixées, `.env` gitignoré, services réellement utilisés (postgres + redis vérifiés contre `integration-tests/.env.test` et les modules `*-redis`).
+- Yarn 3.2.1 bundlé pour un build reproductible (`.yarn/releases/yarn-3.2.1.cjs` confirmé présent).
+- 3 suggestions non bloquantes (build redondant, durée du yarn build, psql via container app), aucune ne justifie de bloquer.

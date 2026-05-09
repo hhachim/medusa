@@ -28,3 +28,14 @@ Livrables produits à l'itération 1 :
 - **`.pair-programming/proposal.md`** — résumé + choix techniques.
 
 Note clé documentée dans `INSTALL.md` : ce repo est un **monorepo de packages**, pas une app exécutable, donc le conteneur `app` est un workspace dev (idle + `docker compose exec app yarn …`). Postgres + Redis sont les seules dépendances réellement utilisées par le code (pas de service inventé).
+
+[commit 8b56bb0ed7 producer(iter-1): **1.** Première proposition. Livrables ajoutés à la racine : `Dockerfile`]
+
+--- REVIEWER ---
+Review déposée. Verdict : **APPROVED**.
+
+Synthèse :
+- Tous les livrables exigés sont présents à la racine, format et ordre des sections conformes.
+- Aucune contrainte dure violée : pas de port/credential hardcodés, versions fixées, `.env` gitignoré, services réellement utilisés (postgres + redis vérifiés contre `integration-tests/.env.test` et les modules `*-redis`).
+- Yarn 3.2.1 bundlé pour un build reproductible (`.yarn/releases/yarn-3.2.1.cjs` confirmé présent).
+- 3 suggestions non bloquantes (build redondant, durée du yarn build, psql via container app), aucune ne justifie de bloquer.
