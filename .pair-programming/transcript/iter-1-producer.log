@@ -1,0 +1,11 @@
+Itération 1 livrée. Récapitulatif :
+
+**Fichiers créés à la racine :**
+- `Dockerfile` — Node 20.18 (pinned), Yarn 3.2.1 via corepack, user `node` UID/GID paramétrable, `tini` + `sleep infinity` comme entrypoint dev.
+- `docker-compose.yml` — 3 services (`app`, `postgres:15.8-alpine`, `redis:7.4-alpine`) ; healthchecks + `depends_on: service_healthy` ; ports/credentials/volumes/images tous via `${VAR:-default}` ou `${VAR:?...}` pour les secrets.
+- `.env.example` — toutes les variables référencées par le compose, secrets en hex 32-byte (pas de `password`/`admin`), commentaires en anglais.
+- `INSTALL.md` — 145 lignes, 7 sections dans l'ordre exact imposé par la spec, quick start ≤ 5 commandes, 4 entrées troubleshooting (port conflict, build cache, dépendance/healthcheck, variable manquante).
+
+**Fichier `.pair-programming/proposal.md`** avec itération + choix techniques (3 décisions clés).
+
+Le script `run.sh` va commit automatiquement.

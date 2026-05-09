@@ -1,0 +1,89 @@
+# Dev environment for the Medusa monorepo.
+# Services:
+#   - app      : Node 20 + Yarn 3.2.1 (toolchain, source bind-mounted)
+#   - postgres : required by integration tests and any Medusa runtime work
+#   - redis    : optional, required by *-redis modules / integration tests
+#
+# All ports / credentials / images are parameterised via .env (see .env.example).
+# Run:  cp .env.example .env && docker compose up -d
+
+name: ${COMPOSE_PROJECT_NAME:-medusa-dev}
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-15.8}-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-medusa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-medusa}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ${POSTGRES_DATA_VOLUME:-postgres_data}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medusa} -d ${POSTGRES_DB:-medusa}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:${REDIS_VERSION:-7.4}-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ${REDIS_DATA_VOLUME:-redis_data}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "PING"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-20.18}
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    image: ${APP_IMAGE:-medusa-dev}:${APP_IMAGE_TAG:-local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Composed connection strings consumed by Medusa packages / tests.
+      DATABASE_URL: postgres://${POSTGRES_USER:-medusa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-medusa}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      # Variables consumed by integration-tests/setup-env.js
+      DB_HOST: postgres
+      DB_USERNAME: ${POSTGRES_USER:-medusa}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Default port a Medusa server would bind to inside the container.
+      PORT: ${MEDUSA_INTERNAL_PORT:-9000}
+      # Secrets consumed when the developer scaffolds / runs an actual app.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set in .env}
+    ports:
+      # Host port mapping for any Medusa server the dev decides to start
+      # from inside the container (e.g. yarn workspace ... start).
+      - "${MEDUSA_PORT:-9000}:${MEDUSA_INTERNAL_PORT:-9000}"
+    volumes:
+      # Source tree is bind-mounted so edits on the host hot-reload inside.
+      - .:/workspace:cached
+      # node_modules in named volumes to keep host fs clean and avoid the
+      # macOS bind-mount perf hit on huge dependency trees.
+      - app_node_modules:/workspace/node_modules
+      - app_yarn_cache:/home/node/.yarn/berry/cache
+
+volumes:
+  postgres_data:
+  redis_data:
+  app_node_modules:
+  app_yarn_cache:
