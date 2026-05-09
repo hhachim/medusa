@@ -1,0 +1,8 @@
+Itération 1 terminée. Livrables produits à la racine :
+
+- **`Dockerfile`** — multi-stage (base/deps/dev), `node:20.18-bookworm-slim` + Yarn 3.2.1 via corepack, user non-root `medusa`, tini comme entrypoint.
+- **`docker-compose.yml`** — 3 services (`app`, `postgres:15.8-alpine`, `redis:7.4-alpine`), healthchecks, volumes nommés (`node_modules` anonyme pour préserver les deps malgré le bind mount), tous les ports/creds paramétrés `${VAR:-default}` ou `${VAR:?}`.
+- **`.env.example`** — exhaustif, secrets placeholders à régénérer (`openssl rand`).
+- **`INSTALL.md`** — 199 lignes, 7 sections dans l'ordre imposé, anglais.
+
+Décisions structurantes documentées dans `.pair-programming/proposal.md`. Pas de Redis/autre service ajouté spéculativement : seuls ceux réellement consommés par le code (`workflow-engine-redis`, `cache-redis`, `event-bus-redis`, `locking-redis`, `integration-tests/http`).

@@ -1,0 +1,89 @@
+# Medusa core monorepo — fully dockerized dev environment.
+# All ports, credentials and image tags are parametrized via .env.
+# See INSTALL.md and .env.example for the full variable reference.
+
+name: ${COMPOSE_PROJECT_NAME:-medusa-core}
+
+services:
+  postgres:
+    image: postgres:${POSTGRES_VERSION:-15.8-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-medusa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-medusa}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - ${POSTGRES_DATA_VOLUME:-medusa-postgres-data}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-medusa} -d ${POSTGRES_DB:-medusa}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:${REDIS_VERSION:-7.4-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "${REDIS_LOG_LEVEL:-warning}"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - ${REDIS_DATA_VOLUME:-medusa-redis-data}:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:20.18-bookworm-slim}
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    image: ${APP_IMAGE_NAME:-medusa-core-dev}:${APP_IMAGE_TAG:-local}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # DB wiring used by integration-tests/http and packages/medusa.
+      DB_HOST: postgres
+      DB_USERNAME: ${POSTGRES_USER:-medusa}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB:-medusa}
+      DATABASE_URL: postgres://${POSTGRES_USER:-medusa}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-medusa}
+      # Redis wiring (event-bus-redis, cache-redis, workflow-engine-redis).
+      REDIS_URL: redis://redis:6379
+      # Secrets — MUST be overridden in production.
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      COOKIE_SECRET: ${COOKIE_SECRET:?COOKIE_SECRET must be set in .env}
+      # Yarn / Node tuning.
+      YARN_ENABLE_GLOBAL_CACHE: "false"
+    ports:
+      # Optional: expose the Medusa HTTP server when running `medusa start`.
+      - "${APP_PORT:-9000}:9000"
+      # Optional: admin dashboard / Vite dev server when running locally.
+      - "${ADMIN_PORT:-7001}:7001"
+    volumes:
+      - .:/workspace
+      # Anonymous volume preserves node_modules created inside the container,
+      # so the host bind-mount does not shadow them.
+      - medusa-node-modules:/workspace/node_modules
+      - medusa-yarn-cache:/home/medusa/.yarn/berry/cache
+    working_dir: /workspace
+    # Keep alive; users exec into it (`docker compose exec app bash`).
+    command: ["sleep", "infinity"]
+
+volumes:
+  medusa-postgres-data:
+  medusa-redis-data:
+  medusa-node-modules:
+  medusa-yarn-cache:
