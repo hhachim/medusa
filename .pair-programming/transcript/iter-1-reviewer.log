@@ -1,3 +1,5 @@
 Review écrite. Verdict : **APPROVED**.
 
 Résumé : le livrable couvre la spec entièrement (4 fichiers à la racine, 7 sections d'`INSTALL.md` dans l'ordre, ≤ 300 lignes, Quick start ≤ 6 commandes, troubleshooting ≥ 3 cas dont les 3 exigés). Toutes les contraintes non négociables sont respectées : aucun port hôte ni credential hardcodé, versions pinnées, `.env` exclu et non créé, anglais partout, workflow bare-metal préservé. L'interprétation "monorepo = environnement toolchain de dev" est défendable et explicitement justifiée dans `proposal.md`. Trois suggestions non bloquantes (volume yarn cache potentiellement inutile, note pédagogique sur la durée du 1er `yarn install`, clarification du rôle conditionnel de `MEDUSA_INTERNAL_PORT`).
+
+[commit 2f51cc2dfb review(iter-1): APPROVED]
