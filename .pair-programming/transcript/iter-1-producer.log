@@ -9,3 +9,5 @@ Itération 1 livrée. Récapitulatif :
 **Fichier `.pair-programming/proposal.md`** avec itération + choix techniques (3 décisions clés).
 
 Le script `run.sh` va commit automatiquement.
+
+[commit b999c7476c producer(iter-1): Première version. Le repo cible est le **monorepo `medusajs/medusa`** (yarn 3]
